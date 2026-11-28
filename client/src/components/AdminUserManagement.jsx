@@ -42,7 +42,7 @@ import {
   Calendar,
   CheckSquare,
 } from 'lucide-react';
-import { userService, departmentService } from '../services/api';
+import { userService, departmentService, certificateService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useUnit } from '../context/UnitContext';
 import UserLoginTrackerPanel from './UserLoginTrackerPanel';
@@ -62,6 +62,7 @@ const FACTORY_DEPARTMENTS = [
 export const AdminUserManagement = () => {
   const { isOwner } = useAuth();
   const { units, activeUnitId } = useUnit();
+  const [certCount, setCertCount] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
   const initialTab =
@@ -252,6 +253,13 @@ export const AdminUserManagement = () => {
     loadUsers();
     loadDepartments();
     loadArchivedUsers();
+    certificateService
+      .getCertificates()
+      .then((res) => {
+        const count = res.data?.metrics?.total ?? res.data?.certificates?.length ?? 0;
+        setCertCount(count);
+      })
+      .catch(() => {});
   }, [activeUnitId]);
 
   const handleOpenNcHistory = async (user) => {
@@ -864,7 +872,7 @@ export const AdminUserManagement = () => {
           <Award className="w-3.5 h-3.5 text-amber-500" />
           <span>Certifications</span>
           <span className="px-1.5 py-0.2 rounded text-[10px] bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 font-bold border border-amber-200/50">
-            11
+            {certCount}
           </span>
         </button>
 

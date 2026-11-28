@@ -24,6 +24,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { certificateService } from '../services/api';
+import { useUnit } from '../context/UnitContext';
 
 // Helper to format date as DD Mon YYYY (e.g. 24 Jul 2026)
 const formatDate = (dateString) => {
@@ -54,6 +55,7 @@ const formatDateForInput = (dateString) => {
 };
 
 export const CertificateManagementPanel = ({ showToast }) => {
+  const { units } = useUnit();
   const [certificates, setCertificates] = useState([]);
   const [metrics, setMetrics] = useState({
     total: 0,
@@ -500,21 +502,27 @@ export const CertificateManagementPanel = ({ showToast }) => {
           </div>
 
           {/* Unit Filter Dropdown */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 font-medium">Plant Unit:</span>
-            <select
-              value={unitFilter}
-              onChange={(e) => setUnitFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
-            >
-              <option value="ALL">All Units</option>
-              <option value="BOTH">🏢 Both Units</option>
-              <option value="UNIT-1">📍 Unit 1</option>
-              <option value="UNIT-2">📍 Unit 2</option>
-              <option value="UNASSIGNED">⚠️ Unassigned</option>
-            </select>
+          {units.length > 1 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500 font-medium">Plant Unit:</span>
+              <select
+                value={unitFilter}
+                onChange={(e) => setUnitFilter(e.target.value)}
+                className="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              >
+                <option value="ALL">All Units</option>
+                <option value="BOTH">🏢 Both Units</option>
+                {units.map((u) => (
+                  <option key={u.unitId} value={u.unitId}>
+                    📍 {u.name}
+                  </option>
+                ))}
+                <option value="UNASSIGNED">⚠️ Unassigned</option>
+              </select>
+            </div>
+          )}
 
-            {(searchQuery || statusFilter !== 'ALL' || unitFilter !== 'ALL') && (
+          {(searchQuery || statusFilter !== 'ALL' || unitFilter !== 'ALL') && (
               <button
                 onClick={() => {
                   setSearchQuery('');
@@ -526,7 +534,6 @@ export const CertificateManagementPanel = ({ showToast }) => {
                 Reset
               </button>
             )}
-          </div>
         </div>
 
         {/* Clean Status Pill Tabs */}

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCompany } from '../context/CompanyContext';
+import { certificateService } from '../services/api';
 
 export const SidebarNavigation = ({
   currentSection,
@@ -25,6 +26,23 @@ export const SidebarNavigation = ({
   const { basePath } = useCompany();
   const location = useLocation();
   const isSupervisor = user?.role === 'ACTION_PERSON' || user?.role === 'SUPERVISOR' || (!isAdmin && !isAuditor);
+  const [certCount, setCertCount] = React.useState(null);
+
+  React.useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    certificateService
+      .getCertificates()
+      .then((res) => {
+        if (!active) return;
+        const count = res.data?.metrics?.total ?? res.data?.certificates?.length ?? 0;
+        setCertCount(count);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, basePath]);
 
   const navItems = isSupervisor
     ? [
@@ -129,7 +147,7 @@ export const SidebarNavigation = ({
                 path: `${basePath}/admin?tab=certificates`,
                 label: 'Certifications',
                 icon: Award,
-                badge: '11',
+                badge: certCount !== null && certCount > 0 ? String(certCount) : null,
                 badgeColor:
                   'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20',
               },

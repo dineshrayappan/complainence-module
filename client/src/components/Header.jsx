@@ -140,8 +140,8 @@ export const Header = ({
 
           {/* Right Header Controls: Unit Switcher, Refresh, 🔔 Notifications, Theme, Profile Pill, Sign Out */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* Unit Switcher for Multi-Unit Users (Admin / Auditor with Both Units) / Unit Indicator for Restricted Members */}
-            {(isCompanyAdmin || canSwitchUnits) ? (
+            {/* Unit Switcher for Multi-Unit Users (only shown when company has > 1 unit) / Unit Indicator for single-unit or restricted members */}
+            {canSwitchUnits ? (
               <div className="relative flex items-center">
                 <div className="relative flex items-center">
                   <div className="absolute left-2.5 pointer-events-none text-indigo-600 dark:text-cyan-400">
@@ -158,8 +158,11 @@ export const Header = ({
                     className="pl-8 pr-7 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/90 dark:bg-indigo-950/70 text-indigo-950 dark:text-cyan-200 text-xs font-bold cursor-pointer shadow-xs focus:ring-2 focus:ring-indigo-500 outline-none appearance-none transition-all hover:bg-indigo-100 dark:hover:bg-indigo-900/80"
                     title="Switch Factory Plant Unit"
                   >
-                    <option value="UNIT-1">Unit 1</option>
-                    <option value="UNIT-2">Unit 2</option>
+                    {units.map((u) => (
+                      <option key={u.unitId} value={u.unitId}>
+                        {u.name}
+                      </option>
+                    ))}
                     <option value="BOTH">Both Units</option>
                   </select>
                   <div className="absolute right-2 pointer-events-none text-indigo-500 dark:text-indigo-400">
