@@ -5,12 +5,13 @@ const {
   getComplaintModel,
   getUserModel,
   getTaskModel,
+  getRootUnitModel,
   getCanonicalUnitId,
   getCanonicalUnitName,
 } = require('../models/unitModels');
 
-// Strictly Unit 1 and Unit 2 only
-const FIXED_UNITS = [
+// Default units for Esstee (2 plants); new companies start with 1 default unit until Admin adds more
+const ESSTEE_DEFAULT_UNITS = [
   {
     unitId: 'UNIT-1',
     name: 'Unit 1',
@@ -27,34 +28,61 @@ const FIXED_UNITS = [
   },
 ];
 
-// Helper: Ensure only default units exist in DB
-const ensureDefaultUnits = async () => {
+const SINGLE_DEFAULT_UNIT = [
+  {
+    unitId: 'UNIT-1',
+    name: 'Unit 1',
+    code: 'U1',
+    description: 'Primary Plant / Main Facility',
+    isActive: true,
+  },
+];
+
+// Helper: Ensure default units exist in the active company's DB
+const ensureDefaultUnits = async (req = null) => {
   if (!isMongoConnected()) {
     await connectDB();
   }
   if (isMongoConnected()) {
-    for (const u of FIXED_UNITS) {
-      await Unit.findOneAndUpdate(
-        { unitId: u.unitId },
-        { $set: u },
-        { upsert: true, new: true }
-      );
+    const UnitModel = getRootUnitModel(req?.companyDb || null);
+    const isEsstee = !req?.company || req.company.slug === 'esstee';
+    const existingCount = await UnitModel.countDocuments({});
+    if (existingCount === 0) {
+      const defaults = isEsstee ? ESSTEE_DEFAULT_UNITS : SINGLE_DEFAULT_UNIT;
+      for (const u of defaults) {
+        await UnitModel.findOneAndUpdate(
+          { unitId: u.unitId },
+          { $setOnInsert: u },
+          { upsert: true, new: true }
+        );
+      }
+    } else if (isEsstee) {
+      for (const u of ESSTEE_DEFAULT_UNITS) {
+        await UnitModel.findOneAndUpdate(
+          { unitId: u.unitId },
+          { $setOnInsert: u },
+          { upsert: true, new: true }
+        );
+      }
     }
   }
 };
 
-// @desc    Get all units (strictly Unit 1 and Unit 2) with real-time stats
+// @desc    Get all units for the active company with real-time stats
 // @route   GET /api/units
-// @access  Authenticated
+// @access  Authenticated / Public
 const getUnits = async (req, res) => {
   try {
-    await ensureDefaultUnits();
+    await ensureDefaultUnits(req);
 
-    let units = FIXED_UNITS.map((u, i) => ({ ...u, _id: `unit_${i + 1}`, id: u.unitId }));
+    const isEsstee = !req.company || req.company.slug === 'esstee';
+    const fallbackDefaults = isEsstee ? ESSTEE_DEFAULT_UNITS : SINGLE_DEFAULT_UNIT;
+    let units = fallbackDefaults.map((u, i) => ({ ...u, _id: `unit_${i + 1}`, id: u.unitId }));
 
     if (isMongoConnected()) {
       try {
-        const dbUnits = await Unit.find({ unitId: { $in: ['UNIT-1', 'UNIT-2'] } }).sort({ unitId: 1 }).lean();
+        const UnitModel = getRootUnitModel(req.companyDb);
+        const dbUnits = await UnitModel.find({ isActive: { $ne: false } }).sort({ unitId: 1 }).lean();
         if (dbUnits && dbUnits.length > 0) {
           units = dbUnits;
         }
@@ -63,10 +91,10 @@ const getUnits = async (req, res) => {
       // Calculate real counts from unit-specific collections
       units = await Promise.all(
         units.map(async (unit) => {
-          const canonId = getCanonicalUnitId(unit.unitId);
-          const ComplaintModel = getComplaintModel(canonId);
-          const UserModel = getUserModel(canonId);
-          const TaskModel = getTaskModel(canonId);
+          const canonId = unit.unitId ? String(unit.unitId).toUpperCase().trim() : 'UNIT-1';
+          const ComplaintModel = getComplaintModel(canonId, req.companyDb);
+          const UserModel = getUserModel(canonId, req.companyDb);
+          const TaskModel = getTaskModel(canonId, req.companyDb);
 
           const ncCount = await ComplaintModel.countDocuments({ isDeleted: { $ne: true } });
           const userCount = await UserModel.countDocuments({ isDeleted: { $ne: true } });
@@ -74,9 +102,9 @@ const getUnits = async (req, res) => {
 
           return {
             ...unit,
-            id: unit._id ? unit._id.toString() : unit.unitId,
+            id: unit._id ? unit._id.toString() : canonId,
             unitId: canonId,
-            name: getCanonicalUnitName(canonId),
+            name: unit.name || getCanonicalUnitName(canonId),
             stats: {
               ncCount,
               userCount,
@@ -106,14 +134,61 @@ const getUnits = async (req, res) => {
   }
 };
 
-// @desc    Create a new unit - Restricted: only Unit 1 and Unit 2 are supported
+// @desc    Create a new unit in the active company database
 // @route   POST /api/units
 // @access  Company Admin only
 const createUnit = async (req, res) => {
-  return res.status(400).json({
-    success: false,
-    message: 'System is strictly restricted to Unit 1 and Unit 2. Additional units cannot be created.',
-  });
+  try {
+    const { unitId, name, code, description, address } = req.body;
+    if (!unitId || !name) {
+      return res.status(400).json({
+        success: false,
+        message: 'Unit ID and Unit Name are required.',
+      });
+    }
+
+    if (!isMongoConnected()) {
+      await connectDB();
+    }
+    if (!isMongoConnected()) {
+      return res.status(500).json({
+        success: false,
+        message: 'Database connection required to create a unit.',
+      });
+    }
+
+    const UnitModel = getRootUnitModel(req.companyDb);
+    const cleanUnitId = String(unitId).trim().toUpperCase();
+    const existing = await UnitModel.findOne({ unitId: cleanUnitId });
+    if (existing) {
+      return res.status(400).json({
+        success: false,
+        message: `Unit '${cleanUnitId}' already exists.`,
+      });
+    }
+
+    const created = await UnitModel.create({
+      unitId: cleanUnitId,
+      name: String(name).trim(),
+      code: code ? String(code).trim().toUpperCase() : cleanUnitId,
+      description: description ? String(description).trim() : '',
+      address: address ? String(address).trim() : '',
+      isActive: true,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `Unit '${created.name}' created successfully.`,
+      data: created,
+    });
+  } catch (error) {
+    console.error('[UnitController] Error in createUnit:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to create unit',
+      error: error.message,
+    });
+  }
 };
 
 // @desc    Update unit
@@ -123,17 +198,11 @@ const updateUnit = async (req, res) => {
   try {
     const { id } = req.params;
     const { name, code, description, address, isActive } = req.body;
-    const cleanId = getCanonicalUnitId(id);
-
-    if (cleanId !== 'UNIT-1' && cleanId !== 'UNIT-2') {
-      return res.status(400).json({
-        success: false,
-        message: 'Only Unit 1 and Unit 2 are configurable.',
-      });
-    }
+    const cleanId = String(id || '').trim().toUpperCase();
 
     if (isMongoConnected()) {
-      const unit = await Unit.findOne({ unitId: cleanId });
+      const UnitModel = getRootUnitModel(req.companyDb);
+      const unit = await UnitModel.findOne({ unitId: cleanId });
       if (!unit) {
         return res.status(404).json({
           success: false,

@@ -198,6 +198,15 @@ export const UnitManagementPanel = ({ showToast }) => {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={handleOpenCreate}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-colors cursor-pointer"
+            title="Add new factory unit"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Unit</span>
+          </button>
+          <button
+            type="button"
             onClick={reloadAll}
             disabled={refreshing}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 transition-colors cursor-pointer"
@@ -213,8 +222,10 @@ export const UnitManagementPanel = ({ showToast }) => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
           <span className="text-xs text-slate-500 font-semibold block mb-1">Configured Units</span>
-          <span className="text-2xl font-black text-slate-900 dark:text-white">2</span>
-          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono block mt-1">● Unit 1 &amp; Unit 2</span>
+          <span className="text-2xl font-black text-slate-900 dark:text-white">{units.length}</span>
+          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono block mt-1 truncate">
+            ● {units.map((u) => u.name).join(' & ') || 'Unit 1'}
+          </span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-indigo-500/20 shadow-xs">

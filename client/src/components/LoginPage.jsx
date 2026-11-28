@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { Eye, EyeOff, AlertCircle, ShieldCheck, Lock, User, HelpCircle, X, Building2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCompany } from '../context/CompanyContext';
+import { unitService } from '../services/api';
 
 export const LoginPage = () => {
   const { user, login } = useAuth();
@@ -11,11 +12,35 @@ export const LoginPage = () => {
   const location = useLocation();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [availableUnits, setAvailableUnits] = useState(() =>
+    !companySlug || companySlug === 'esstee'
+      ? [{ unitId: 'UNIT-1', name: 'Unit 1' }, { unitId: 'UNIT-2', name: 'Unit 2' }]
+      : [{ unitId: 'UNIT-1', name: 'Unit 1' }]
+  );
   const [selectedUnit, setSelectedUnit] = useState('UNIT-1');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
+
+  // Load configured units for the current company workspace
+  useEffect(() => {
+    let active = true;
+    unitService
+      .getPublicUnits()
+      .then((res) => {
+        if (!active) return;
+        const list = res.data?.data;
+        if (Array.isArray(list) && list.length > 0) {
+          setAvailableUnits(list);
+          setSelectedUnit((prev) => (list.some((u) => u.unitId === prev) ? prev : list[0].unitId));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [companySlug]);
 
   // If already authenticated, redirect to active workspace dashboard or compliance creation
   if (user) {
@@ -107,43 +132,39 @@ export const LoginPage = () => {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Plant Workspace Selection (Strictly Unit 1 and Unit 2) */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
-                  Select Plant Workspace
-                </label>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-                  {selectedUnit === 'UNIT-1' ? 'Unit 1 Active' : 'Unit 2 Active'}
-                </span>
+            {/* Plant Workspace Selection (Only shown when company has multiple units) */}
+            {availableUnits.length > 1 && (
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Select Plant Workspace
+                  </label>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+                    {(availableUnits.find((u) => u.unitId === selectedUnit)?.name || selectedUnit)} Active
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100/90 rounded-xl border border-slate-200">
+                  {availableUnits.map((u) => {
+                    const isSelected = selectedUnit === u.unitId;
+                    return (
+                      <button
+                        key={u.unitId}
+                        type="button"
+                        onClick={() => setSelectedUnit(u.unitId)}
+                        className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-white text-indigo-700 shadow-xs border border-indigo-200/90 ring-1 ring-indigo-500/10'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                        }`}
+                      >
+                        <span className={`w-2 h-2 rounded-full ${isSelected ? 'bg-indigo-600 ring-2 ring-indigo-300' : 'bg-slate-400'}`}></span>
+                        {u.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100/90 rounded-xl border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setSelectedUnit('UNIT-1')}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    selectedUnit === 'UNIT-1'
-                      ? 'bg-white text-indigo-700 shadow-xs border border-indigo-200/90 ring-1 ring-indigo-500/10'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${selectedUnit === 'UNIT-1' ? 'bg-indigo-600 ring-2 ring-indigo-300' : 'bg-slate-400'}`}></span>
-                  Unit 1
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedUnit('UNIT-2')}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    selectedUnit === 'UNIT-2'
-                      ? 'bg-white text-indigo-700 shadow-xs border border-indigo-200/90 ring-1 ring-indigo-500/10'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${selectedUnit === 'UNIT-2' ? 'bg-indigo-600 ring-2 ring-indigo-300' : 'bg-slate-400'}`}></span>
-                  Unit 2
-                </button>
-              </div>
-            </div>
+            )}
 
             {/* Employee ID, Work Email, or Username */}
             <div>

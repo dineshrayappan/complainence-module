@@ -271,7 +271,9 @@ const getCertificates = async (req, res) => {
     if (isMongoConnected()) {
       try {
         const CertificateModel = getCertificateModel(req.companyDb);
-        await ensureInitialCertificates(CertificateModel);
+        if (!req.company || req.company.slug === 'esstee') {
+          await ensureInitialCertificates(CertificateModel);
+        }
 
         const filter = { isDeleted: { $ne: true } };
 
@@ -315,8 +317,8 @@ const getCertificates = async (req, res) => {
       }
     }
 
-    if (!certificates || certificates.length === 0) {
-      // In-Memory store fallback
+    if (!isMongoConnected() && (!req.company || req.company.slug === 'esstee') && (!certificates || certificates.length === 0)) {
+      // In-Memory store fallback (Esstee only when DB is offline)
       let memList = getInMemoryStore().filter((c) => !c.isDeleted);
       if (unitId && unitId !== 'ALL') {
         const upperU = String(unitId).toUpperCase().trim();

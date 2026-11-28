@@ -1,12 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
+import { useCompany } from './CompanyContext';
 import { unitService } from '../services/api';
 
 const UnitContext = createContext(null);
 
-const DEFAULT_UNITS = [
+const ESSTEE_DEFAULT_UNITS = [
   { unitId: 'UNIT-1', name: 'Unit 1', code: 'U1', description: 'Primary Plant / Unit 1 Facility' },
   { unitId: 'UNIT-2', name: 'Unit 2', code: 'U2', description: 'Secondary Plant / Unit 2 Facility' },
+];
+
+const SINGLE_DEFAULT_UNITS = [
+  { unitId: 'UNIT-1', name: 'Unit 1', code: 'U1', description: 'Primary Plant / Main Facility' },
 ];
 
 const BOTH_UNITS_OPTION = {
@@ -18,10 +23,17 @@ const BOTH_UNITS_OPTION = {
 
 export const UnitProvider = ({ children }) => {
   const { user, isAdmin, isOwner, isAuditor } = useAuth();
+  const { companySlug } = useCompany();
   const isCompanyAdmin = Boolean(isAdmin || isOwner || user?.employeeId === 'ADM-001' || user?.email === 'admin@factory.com');
 
-  // Can the user switch units? Admins, Owners, and Auditors with access to Both Units
-  const canSwitchUnits = Boolean(
+  const [units, setUnits] = useState(() =>
+    !companySlug || companySlug === 'esstee' ? ESSTEE_DEFAULT_UNITS : SINGLE_DEFAULT_UNITS
+  );
+  const [unassignedCounts, setUnassignedCounts] = useState({ ncCount: 0, userCount: 0, taskCount: 0 });
+  const [loadingUnits, setLoadingUnits] = useState(false);
+
+  // Can the user switch units? Only when user has permission AND company has more than 1 unit
+  const hasMultiUnitRole = Boolean(
     isCompanyAdmin ||
     user?.role === 'ADMIN' ||
     user?.role === 'OWNER' ||
@@ -30,10 +42,7 @@ export const UnitProvider = ({ children }) => {
     (Array.isArray(user?.assignedUnits) && user?.assignedUnits.includes('UNIT-1') && user?.assignedUnits.includes('UNIT-2')) ||
     isAuditor || user?.role === 'AUDITOR'
   );
-
-  const [units, setUnits] = useState(DEFAULT_UNITS);
-  const [unassignedCounts, setUnassignedCounts] = useState({ ncCount: 0, userCount: 0, taskCount: 0 });
-  const [loadingUnits, setLoadingUnits] = useState(false);
+  const canSwitchUnits = Boolean(hasMultiUnitRole && units.length > 1);
 
   // Initialize active unit: 'UNIT-1', 'UNIT-2', or 'BOTH'
   const [activeUnitId, setActiveUnitIdState] = useState(() => {
@@ -78,24 +87,24 @@ export const UnitProvider = ({ children }) => {
     }
   }, [user, canSwitchUnits]);
 
-  // Fetch units from backend (strictly Unit 1 & Unit 2)
+  // Fetch units from backend for the active company
   const fetchUnits = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      setUnits(!companySlug || companySlug === 'esstee' ? ESSTEE_DEFAULT_UNITS : SINGLE_DEFAULT_UNITS);
+      return;
+    }
     try {
       setLoadingUnits(true);
       const res = await unitService.getUnits();
-      if (res.data?.success && Array.isArray(res.data.data)) {
-        const filtered = res.data.data.filter((u) => u.unitId === 'UNIT-1' || u.unitId === 'UNIT-2');
-        if (filtered.length > 0) {
-          setUnits(filtered);
-        }
+      if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+        setUnits(res.data.data);
       }
     } catch (err) {
       console.warn('[UnitContext] Failed to load units:', err.message);
     } finally {
       setLoadingUnits(false);
     }
-  }, [user]);
+  }, [user, companySlug]);
 
   useEffect(() => {
     fetchUnits();

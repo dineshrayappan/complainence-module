@@ -159,6 +159,7 @@ export const auditLogService = {
 };
 
 export const unitService = {
+  getPublicUnits: () => api.get('/units/public'),
   getUnits: () => api.get('/units'),
   createUnit: (data) => api.post('/units', data),
   updateUnit: (id, data) => api.put(`/units/${id}`, data),
