@@ -24,6 +24,15 @@ const DEFAULT_COMPANIES = [
     description: 'Texplus Quality & Production Operations',
     themeColor: '#0ea5e9', // Sky/Cyan
   },
+  {
+    id: 'sahana',
+    name: 'Sahana',
+    slug: 'sahana',
+    dbName: process.env.SAHANA_DB_NAME || 'compliance_sahana',
+    status: 'active',
+    description: 'Sahana Quality & Production Operations',
+    themeColor: '#10b981', // Emerald
+  },
 ];
 
 // In-memory registry with support for runtime registration

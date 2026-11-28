@@ -13,6 +13,7 @@ const { logEvent } = require('../utils/eventLogger');
 
 const {
   getUserModel,
+  getRootUserModel,
   getCanonicalUnitId,
   getCanonicalUnitName,
   normalizeUnit,
@@ -190,9 +191,10 @@ const login = async (req, res) => {
           }
         }
 
-        // Resilient fallback to User master collection if document not yet migrated
+        // Resilient fallback to company-scoped root users collection if document not yet migrated
         if (!user) {
-          const fallbackCand = await User.find({ $or: orFilters });
+          const RootUser = getRootUserModel();
+          const fallbackCand = await RootUser.find({ $or: orFilters });
           user = await selectMatchingUser(fallbackCand, password, expectedRole);
           if (user) targetUnit = user.unitId === 'UNIT-2' ? 'UNIT-2' : 'UNIT-1';
         }
@@ -417,7 +419,8 @@ const register = async (req, res) => {
     }
     if (isMongoConnected()) {
       try {
-        const existing = await User.findOne({
+        const RootUser = getRootUserModel();
+        const existing = await RootUser.findOne({
           employeeId: employeeId.trim().toUpperCase(),
         });
 
@@ -428,7 +431,7 @@ const register = async (req, res) => {
           });
         }
 
-        const newUser = await User.create({
+        const newUser = await RootUser.create({
           employeeId: employeeId.toUpperCase().trim(),
           name: name.trim(),
           email: email.toLowerCase().trim(),
@@ -509,7 +512,8 @@ const getMe = async (req, res) => {
           data = await OtherUser.findOne(query).select('-password').lean();
         }
         if (!data) {
-          data = await User.findOne(query).select('-password').lean();
+          const RootUser = getRootUserModel();
+          data = await RootUser.findOne(query).select('-password').lean();
         }
 
         if (data) {
@@ -575,8 +579,9 @@ const logout = async (req, res) => {
         if (typeof userId === 'string' && userId.match(/^[0-9a-fA-F]{24}$/)) {
           query.$or.unshift({ _id: userId });
         }
-        await User.updateOne(query, { $set: { lastLogoutAt: now } });
-        targetUser = await User.findOne(query).lean();
+        const RootUser = getRootUserModel();
+        await RootUser.updateOne(query, { $set: { lastLogoutAt: now } });
+        targetUser = await RootUser.findOne(query).lean();
       } catch (e) {
         console.warn('[AuthController:logout] MongoDB logout update error:', e.message);
       }
@@ -687,7 +692,8 @@ const updateOwnerPassword = async (req, res) => {
     }
 
     if (isMongoConnected() && ownerId) {
-      const user = await User.findById(ownerId);
+      const RootUser = getRootUserModel();
+      const user = await RootUser.findById(ownerId);
       if (!user || (!user.isOwner && user.role !== 'OWNER')) {
         return res.status(403).json({
           success: false,

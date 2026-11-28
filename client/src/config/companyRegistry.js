@@ -24,6 +24,16 @@ export const REGISTERED_COMPANIES = [
     themeColor: '#0ea5e9',
     logoInitials: 'TP',
   },
+  {
+    id: 'sahana',
+    name: 'Sahana',
+    slug: 'sahana',
+    code: 'SHN',
+    status: 'active',
+    description: 'Sahana Quality & Production Operations',
+    themeColor: '#10b981',
+    logoInitials: 'SH',
+  },
 ];
 
 export const DEFAULT_COMPANY_SLUG = 'esstee';
