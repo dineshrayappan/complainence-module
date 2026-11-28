@@ -128,15 +128,16 @@ export const UnitProvider = ({ children }) => {
   );
 
   const availableUnits = canSwitchUnits
-    ? [DEFAULT_UNITS[0], DEFAULT_UNITS[1], BOTH_UNITS_OPTION]
+    ? [...units, BOTH_UNITS_OPTION]
     : units;
 
-  const activeUnit = availableUnits.find((u) => u.unitId === activeUnitId) || availableUnits[0] || DEFAULT_UNITS[0];
+  const activeUnit = availableUnits.find((u) => u.unitId === activeUnitId) || availableUnits[0] || SINGLE_DEFAULT_UNITS[0];
 
   return (
     <UnitContext.Provider
       value={{
-        units: availableUnits,
+        units,
+        availableUnits,
         activeUnitId,
         activeUnit,
         switchUnit,
