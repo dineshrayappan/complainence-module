@@ -10,6 +10,16 @@ import {
   X,
   Activity,
   Building2,
+  Leaf,
+  ChevronDown,
+  FileSpreadsheet,
+  Database,
+  Calculator,
+  ShieldCheck,
+  Target,
+  FileBarChart2,
+  History,
+  PenLine,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCompany } from '../context/CompanyContext';
@@ -27,6 +37,21 @@ export const SidebarNavigation = ({
   const location = useLocation();
   const isSupervisor = user?.role === 'ACTION_PERSON' || user?.role === 'SUPERVISOR' || (!isAdmin && !isAuditor);
   const [certCount, setCertCount] = React.useState(null);
+  const [ghgExpanded, setGhgExpanded] = React.useState(() =>
+    location.pathname.includes('/ghg/')
+  );
+
+  const ghgSubItems = [
+    { id: 'ghg-dashboard', path: `${basePath}/ghg/dashboard`, label: 'GHG Dashboard', icon: LayoutDashboard },
+    { id: 'ghg-entry', path: `${basePath}/ghg/entry`, label: 'Activity Data Entry', icon: PenLine },
+    { id: 'ghg-import', path: `${basePath}/ghg/import`, label: 'Excel Import', icon: FileSpreadsheet },
+    { id: 'ghg-factors', path: `${basePath}/ghg/factors`, label: 'Emission Factor Master', icon: Database },
+    { id: 'ghg-calculations', path: `${basePath}/ghg/calculations`, label: 'Emission Calculations', icon: Calculator },
+    { id: 'ghg-approvals', path: `${basePath}/ghg/approvals`, label: 'Verification & Approval', icon: ShieldCheck },
+    { id: 'ghg-targets', path: `${basePath}/ghg/targets`, label: 'Reduction Targets', icon: Target },
+    { id: 'ghg-reports', path: `${basePath}/ghg/reports`, label: 'Environmental Reports', icon: FileBarChart2 },
+    { id: 'ghg-audit-history', path: `${basePath}/ghg/audit-history`, label: 'Audit History', icon: History },
+  ];
 
   React.useEffect(() => {
     if (!isAdmin) return;
@@ -326,6 +351,54 @@ export const SidebarNavigation = ({
                 );
               })}
           </nav>
+
+          {/* Environmental & GHG Management Collapsible Section */}
+          <div className="my-2 border-t border-slate-100 dark:border-slate-800/80 pt-2">
+            <button
+              type="button"
+              onClick={() => setGhgExpanded((prev) => !prev)}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                location.pathname.includes('/ghg/')
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Leaf className="w-4 h-4 shrink-0 text-emerald-600" />
+                <span className="truncate tracking-tight">Environmental & GHG</span>
+              </div>
+              <ChevronDown
+                className={`w-3.5 h-3.5 shrink-0 transition-transform ${ghgExpanded ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {ghgExpanded && (
+              <div className="mt-1 pl-3 space-y-0.5">
+                {ghgSubItems.map((sub) => {
+                  const SubIcon = sub.icon;
+                  const subActive = location.pathname === sub.path || location.pathname.endsWith(sub.path.replace(basePath, ''));
+                  return (
+                    <Link
+                      key={sub.id}
+                      to={sub.path}
+                      onClick={() => {
+                        if (onSelectSection) onSelectSection(sub.id);
+                        if (onClose) onClose();
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] font-semibold transition-all ${
+                        subActive
+                          ? 'bg-emerald-600 text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <SubIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{sub.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Sidebar Footer Plant Status */}

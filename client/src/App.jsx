@@ -23,6 +23,15 @@ import RequirementsPage from './pages/RequirementsPage';
 import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
 import NotFoundPage from './pages/NotFoundPage';
+import GhgDashboardPage from './pages/ghg/GhgDashboardPage';
+import GhgActivityEntryPage from './pages/ghg/GhgActivityEntryPage';
+import GhgExcelImportPage from './pages/ghg/GhgExcelImportPage';
+import GhgEmissionFactorsPage from './pages/ghg/GhgEmissionFactorsPage';
+import GhgCalculationsPage from './pages/ghg/GhgCalculationsPage';
+import GhgVerificationPage from './pages/ghg/GhgVerificationPage';
+import GhgReductionTargetsPage from './pages/ghg/GhgReductionTargetsPage';
+import GhgReportsPage from './pages/ghg/GhgReportsPage';
+import GhgAuditHistoryPage from './pages/ghg/GhgAuditHistoryPage';
 import { useCompany } from './context/CompanyContext';
 import CompanyWorkspaceRoute from './components/CompanyWorkspaceRoute';
 
@@ -646,6 +655,18 @@ export const App = () => {
               </ProtectedRoute>
             }
           />
+
+          {/* Environmental & GHG Management Module (Isolated) */}
+          <Route path="ghg" element={<Navigate to="ghg/dashboard" replace />} />
+          <Route path="ghg/dashboard" element={<GhgDashboardPage />} />
+          <Route path="ghg/entry" element={<GhgActivityEntryPage />} />
+          <Route path="ghg/import" element={<GhgExcelImportPage />} />
+          <Route path="ghg/factors" element={<GhgEmissionFactorsPage />} />
+          <Route path="ghg/calculations" element={<GhgCalculationsPage />} />
+          <Route path="ghg/approvals" element={<GhgVerificationPage />} />
+          <Route path="ghg/targets" element={<GhgReductionTargetsPage />} />
+          <Route path="ghg/reports" element={<GhgReportsPage />} />
+          <Route path="ghg/audit-history" element={<GhgAuditHistoryPage />} />
 
           {/* 404 inside workspace */}
           <Route path="*" element={<NotFoundPage />} />
