@@ -20,6 +20,7 @@ const unitRoutes = require('./routes/unitRoutes');
 const companyRoutes = require('./routes/companyRoutes');
 const certificateRoutes = require('./routes/certificateRoutes');
 const ghgRoutes = require('./routes/ghgRoutes');
+const committeeRoutes = require('./routes/committeeRoutes');
 const { identifyCompany } = require('./middleware/companyMiddleware');
 
 const app = express();
@@ -126,7 +127,7 @@ app.use('/api', async (req, res, next) => {
 
 // Company Workspace Isolation Middleware (runs request context inside AsyncLocalStorage)
 app.use('/api', identifyCompany);
-app.use(['/auth', '/users', '/complaints', '/tasks', '/departments', '/audit-logs', '/units', '/companies', '/certificates', '/ghg'], identifyCompany);
+app.use(['/auth', '/users', '/complaints', '/tasks', '/departments', '/audit-logs', '/units', '/companies', '/certificates', '/ghg', '/committee-meetings'], identifyCompany);
 
 // API Overview & Documentation helper (useful for Postman testing & browser verification)
 const apiOverview = (req, res) => {
@@ -205,6 +206,8 @@ app.use('/api/certificates', certificateRoutes);
 app.use('/certificates', certificateRoutes);
 app.use('/api/ghg', ghgRoutes);
 app.use('/ghg', ghgRoutes);
+app.use('/api/committee-meetings', committeeRoutes);
+app.use('/committee-meetings', committeeRoutes);
 
 // Central Error Handler
 app.use((err, req, res, next) => {

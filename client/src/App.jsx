@@ -32,6 +32,7 @@ import GhgVerificationPage from './pages/ghg/GhgVerificationPage';
 import GhgReductionTargetsPage from './pages/ghg/GhgReductionTargetsPage';
 import GhgReportsPage from './pages/ghg/GhgReportsPage';
 import GhgAuditHistoryPage from './pages/ghg/GhgAuditHistoryPage';
+import CommitteeMeetingsPage from './pages/committee/CommitteeMeetingsPage';
 import { useCompany } from './context/CompanyContext';
 import CompanyWorkspaceRoute from './components/CompanyWorkspaceRoute';
 
@@ -655,6 +656,9 @@ export const App = () => {
               </ProtectedRoute>
             }
           />
+
+          {/* Committee Meetings Module */}
+          <Route path="committee-meetings" element={<CommitteeMeetingsPage />} />
 
           {/* Environmental & GHG Management Module (Isolated) */}
           <Route path="ghg" element={<Navigate to="ghg/dashboard" replace />} />

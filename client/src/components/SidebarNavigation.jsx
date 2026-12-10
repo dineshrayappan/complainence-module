@@ -20,6 +20,7 @@ import {
   FileBarChart2,
   History,
   PenLine,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCompany } from '../context/CompanyContext';
@@ -104,6 +105,14 @@ export const SidebarNavigation = ({
           badge: null,
           badgeColor: '',
         },
+        {
+          id: 'committee-meetings',
+          path: `${basePath}/committee-meetings`,
+          label: 'Committee Meetings',
+          icon: Users,
+          badge: null,
+          badgeColor: '',
+        },
       ]
     : [
         {
@@ -152,6 +161,14 @@ export const SidebarNavigation = ({
           path: `${basePath}/reports`,
           label: 'Reports',
           icon: BarChart3,
+          badge: null,
+          badgeColor: '',
+        },
+        {
+          id: 'committee-meetings',
+          path: `${basePath}/committee-meetings`,
+          label: 'Committee Meetings',
+          icon: Users,
           badge: null,
           badgeColor: '',
         },
@@ -235,6 +252,9 @@ export const SidebarNavigation = ({
         currentPath.startsWith(`${basePath}/reports`) ||
         currentPath.startsWith('/compliance/reports')
       );
+    }
+    if (item.id === 'committee-meetings') {
+      return currentPath.startsWith(`${basePath}/committee-meetings`);
     }
     if (item.id === 'member-kpi') {
       return (
